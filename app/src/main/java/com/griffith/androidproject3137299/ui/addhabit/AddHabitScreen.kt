@@ -1,5 +1,6 @@
 package com.griffith.androidproject3137299.ui.addhabit
 
+import android.Manifest
 import android.app.DatePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,10 +36,21 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import android.app.TimePickerDialog
+import android.content.pm.PackageManager
+import android.location.Location
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,14 +61,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.griffith.androidproject3137299.sensors.rememberLocation
+import com.griffith.androidproject3137299.ui.home.HabitType
 import com.griffith.androidproject3137299.ui.settings.SettingsGroup
 import com.griffith.androidproject3137299.ui.settings.SettingsSwitchRow
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddHabitScreen(onBack: () -> Unit) {
 
@@ -71,15 +88,16 @@ fun AddHabitScreen(onBack: () -> Unit) {
     // 0 - Monday --> 6 - Sunday
     var selectedDays by remember { mutableStateOf(setOf(0, 1, 2, 3, 4, 5, 6)) }
     val dayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
-    val dayNames = listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    val dayNames =
+        listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
     // The day the habit starts, today by default
     var startDate by remember { mutableStateOf(LocalDate.now()) }
     val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy")
 
     // Variables for the reminder
-    var remindMe by remember { mutableStateOf(true)}
-    var timeOfReminder by remember { mutableStateOf(LocalTime.of(12,0))}
+    var remindMe by remember { mutableStateOf(true) }
+    var timeOfReminder by remember { mutableStateOf(LocalTime.of(12, 0)) }
 
     // Variable to store text that goes under selected days
     val frequencyText = when {
@@ -89,8 +107,47 @@ fun AddHabitScreen(onBack: () -> Unit) {
         else -> "Repeats on " + selectedDays.sorted().joinToString(", ") { dayNames[it] } + "."
     }
 
+    // Type of habit and the extra data each type needs
+    var habitType by remember { mutableStateOf(HabitType.Regular) }
+    // Is the type dropdown open?
+    var typeMenuExpanded by remember { mutableStateOf(false) }
+    var stepGoal by remember { mutableStateOf("") }                 // text from the field
+    var savedLocation by remember { mutableStateOf<Location?>(null) }
+
+    // Location permission, only asked when the user picks a Location habit
+    var hasLocationPermission by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+                    PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        hasLocationPermission = results[Manifest.permission.ACCESS_FINE_LOCATION] == true
+    }
+
+    LaunchedEffect(habitType) {
+        if (habitType == HabitType.Location && !hasLocationPermission) {
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    // Live position, only while the Location type is selected
+    val currentLocation =
+        rememberLocation(enabled = habitType == HabitType.Location && hasLocationPermission)
+
     // Making sure no habit is saved without a name and at least one day
-    val canSave = habitName.isNotBlank() && selectedDays.isNotEmpty()
+    val canSave = habitName.isNotBlank() && selectedDays.isNotEmpty() && when (habitType) {
+        HabitType.Regular -> true
+        HabitType.Steps -> (stepGoal.toIntOrNull() ?: 0) > 0
+        HabitType.Location -> savedLocation != null
+    }
 
     Column(
         modifier = Modifier
@@ -106,7 +163,8 @@ fun AddHabitScreen(onBack: () -> Unit) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     tint = MaterialTheme.colorScheme.primary,
-                    contentDescription = "Go back to previous page")
+                    contentDescription = "Go back to previous page"
+                )
             }
             Column {
                 Text(
@@ -149,6 +207,75 @@ fun AddHabitScreen(onBack: () -> Unit) {
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth()
             )
+
+            // Category of habit
+            FieldLabel("Type")
+            ExposedDropdownMenuBox(
+                expanded = typeMenuExpanded,
+                onExpandedChange = { typeMenuExpanded = it }
+            ) {
+                // Looks like a text field, but only shows the chosen type
+                OutlinedTextField(
+                    value = habitType.label,
+                    onValueChange = {},
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeMenuExpanded) },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth()
+                )
+
+                // The list that opens underneath
+                ExposedDropdownMenu(
+                    expanded = typeMenuExpanded,
+                    onDismissRequest = { typeMenuExpanded = false }
+                ) {
+                    HabitType.entries.forEach { type ->
+                        DropdownMenuItem(
+                            text = { Text(type.label) },
+                            onClick = {
+                                habitType = type
+                                typeMenuExpanded = false
+                            }
+                        )
+                    }
+                }
+            }
+            // Extra field for step habits
+            if (habitType == HabitType.Steps) {
+                FieldLabel("Step goal")
+                OutlinedTextField(
+                    value = stepGoal,
+                    // Only keep digits, so the goal is always a valid number
+                    onValueChange = { stepGoal = it.filter { char -> char.isDigit() } },
+                    placeholder = { Text("e.g. 8000") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            // Extra field for step habits
+            if (habitType == HabitType.Location) {
+                FieldLabel("Place")
+                OutlinedButton(
+                    onClick = { savedLocation = currentLocation },
+                    enabled = currentLocation != null,
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (currentLocation == null) "Finding your location…" else "Use my current location")
+                }
+                Text(
+                    text = savedLocation?.let {
+                        "Saved: %.4f, %.4f".format(it.latitude, it.longitude)
+                    } ?: "Stand at the place and tap the button.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
 
             // Frequency of habit
             FieldLabel("Frequency")
@@ -307,7 +434,11 @@ fun AddHabitScreen(onBack: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (startDate == LocalDate.now()) "Starts today · ${startDate.format(dateFormatter)}"
+                    text = if (startDate == LocalDate.now()) "Starts today · ${
+                        startDate.format(
+                            dateFormatter
+                        )
+                    }"
                     else "Starts on ${startDate.format(dateFormatter)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

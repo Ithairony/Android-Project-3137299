@@ -75,6 +75,13 @@ data class Habit(
     val radius: Int = 100             // Metres from the location that count as "arrived"
 )
 
+// Habits categories: ticked by hand, by steps, or by arriving somewhere
+enum class HabitType(val label: String) {
+    Regular("Regular"),
+    Steps("Steps"),
+    Location("Location")
+}
+
 // Fake data for designing the Home screen, replaced by the database later
 //val fakeHabits = emptyList<Habit>()
 
