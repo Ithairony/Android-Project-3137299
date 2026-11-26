@@ -58,6 +58,8 @@ import com.griffith.androidproject3137299.ui.components.SectionLabel
 import com.griffith.androidproject3137299.ui.components.StreakCard
 import android.Manifest
 import android.location.Location
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.Place
 import com.griffith.androidproject3137299.sensors.distanceInMetres
 import com.griffith.androidproject3137299.sensors.rememberLocation
 
@@ -142,28 +144,41 @@ fun HabitRow(habit: Habit, steps: Int?, location: Location?, onToggle: () -> Uni
                 )
                 // Live progress, only for habits with a step goal
                 if (habit.stepGoal != null) {
-                    Text(
-                        text = "${steps ?: 0} / ${habit.stepGoal} steps",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.DirectionsWalk,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "${steps ?: 0} / ${habit.stepGoal} steps",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
 
                 // Live distance, only for habits with a location ( ***ONLY FOR DEMO*** I don't want this displayed on the habit )
+                // Tells the user this habit ticks itself using GPS
                 if (habit.latitude != null && habit.longitude != null) {
-                    val distance = location?.let { distanceInMetres(it, habit.latitude, habit.longitude) }
-                    Text(
-                        text = when {
-                            distance == null -> "Waiting for location…"
-                            distance <= habit.radius -> "You're here"
-                            distance < 1000 -> "${distance.toInt()} m away"
-                            else -> "%.1f km away".format(distance / 1000)
-                        },
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Outlined.Place,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "Ticks when you arrive",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                 }
             }
             // Reminder time in a small chip
