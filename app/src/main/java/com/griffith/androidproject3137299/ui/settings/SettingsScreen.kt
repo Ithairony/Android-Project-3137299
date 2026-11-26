@@ -58,11 +58,13 @@ import java.time.LocalTime
 @Composable
 fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
 
-    var habitReminders by remember {mutableStateOf(true)}
     val context = LocalContext.current
 
     // Same preferences file used for dark mode
     val prefs = remember { context.getSharedPreferences("Settings", Context.MODE_PRIVATE) }
+
+    // Habit reminders switch, saved so it survives closing the app
+    var habitReminders by remember { mutableStateOf(prefs.getBoolean("habit reminders", true)) }
 
     // Quiet hours, 22:00 to 07:00 by default
     var quietStart by remember {
@@ -105,10 +107,13 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         SettingsGroup {
             SettingsSwitchRow(
                 icon = Icons.Outlined.Notifications,
-                title = "Habit Reminder",
+                title = "Habit Reminders",
                 description = if (habitReminders) "On · Uses each habit's time" else "Off",
                 checked = habitReminders,
-                onCheckedChange = { habitReminders = it}
+                onCheckedChange = {
+                    habitReminders = it
+                    prefs.edit { putBoolean("habit reminders", it) }
+                }
             )
             HorizontalDivider()
             SettingsNavRow(
