@@ -14,12 +14,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.delay
+import androidx.core.content.edit
+import java.time.LocalDate
 
 // Listens to the step counter while the screen is visible.
 // Returns the steps taken since listening started, or null if no data yet.
 @Composable
 fun rememberStepCount(enabled: Boolean): Int? {
     val context = LocalContext.current
+    // Stores today's baseline so the count survives closing the app
+    val prefs = remember { context.getSharedPreferences("Settings", Context.MODE_PRIVATE) }
     var steps by remember { mutableStateOf<Int?>(null) }
 
     // Runs again whenever "enabled" changes (for example, once permission is granted)
@@ -27,14 +31,24 @@ fun rememberStepCount(enabled: Boolean): Int? {
         val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val stepSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)
 
-        // First value received, so we only count steps from now on
-        var baseline: Float? = null
-
         val listener = object : SensorEventListener {
             override fun onSensorChanged(event: SensorEvent) {
-                val total = event.values[0]
-                if (baseline == null) baseline = total
-                steps = (total - baseline!!).toInt()
+                val total = event.values[0].toInt()
+                val today = LocalDate.now().toString()
+
+                val savedDate = prefs.getString("steps date", null)
+                var baseline = prefs.getInt("steps baseline", total)
+
+                // New day, first run, or the phone restarted (sensor total went back down):
+                // start counting again from this reading
+                if (savedDate != today || total < baseline) {
+                    baseline = total
+                    prefs.edit {
+                        putString("steps date", today)
+                        putInt("steps baseline", baseline)
+                    }
+                }
+                steps = total - baseline
             }
             override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
         }
@@ -56,7 +70,7 @@ fun rememberStepCount(enabled: Boolean): Int? {
         LaunchedEffect(Unit) {
             var simulated = 0
             while (true) {
-                delay(1000)          // one fake step every half second
+                delay(1000)          // one fake step every second
                 simulated += 1
                 steps = simulated
             }
