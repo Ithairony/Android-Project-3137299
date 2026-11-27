@@ -57,6 +57,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,10 +69,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.griffith.androidproject3137299.data.AppDatabase
+import com.griffith.androidproject3137299.data.HabitEntity
 import com.griffith.androidproject3137299.sensors.rememberLocation
 import com.griffith.androidproject3137299.data.HabitType
 import com.griffith.androidproject3137299.ui.settings.SettingsGroup
 import com.griffith.androidproject3137299.ui.settings.SettingsSwitchRow
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -81,6 +85,10 @@ import java.time.format.DateTimeFormatter
 fun AddHabitScreen(onBack: () -> Unit) {
 
     val context = LocalContext.current
+
+    // Database access, used by the Save button
+    val dao = remember { AppDatabase.get(context).habitDao() }
+    val scope = rememberCoroutineScope()
 
     // Variables to stores user input when adding a new habit
     var habitName by remember { mutableStateOf("") }
@@ -511,12 +519,31 @@ fun AddHabitScreen(onBack: () -> Unit) {
 
             Spacer(Modifier.height(16.dp))
 
-            // Save button: disabled until the form is valid
+            // Save button: now saving to the database
             Button(
                 onClick = {
-                    // No database yet, so just confirm and go back
-                    Toast.makeText(context, "Habit \"$habitName\" saved", Toast.LENGTH_SHORT).show()
-                    onBack()
+                    // Build the row to store, using only the fields this habit type needs
+                    val newHabit = HabitEntity(
+                        name = habitName.trim(),
+                        description = habitDescription.trim(),
+                        type = habitType,
+                        days = selectedDays.sorted().joinToString(","),
+                        reminderTime = if (remindMe) timeOfReminder.format(
+                            DateTimeFormatter.ofPattern(
+                                "HH:mm"
+                            )
+                        ) else null,
+                        startDate = startDate.toString(),
+                        stepGoal = if (habitType == HabitType.Steps) stepGoal.toIntOrNull() else null,
+                        latitude = if (habitType == HabitType.Location) savedLocation?.latitude else null,
+                        longitude = if (habitType == HabitType.Location) savedLocation?.longitude else null
+                    )
+
+                    scope.launch {
+                        dao.insert(newHabit)
+                        Toast.makeText(context, "Habit \"${newHabit.name}\" saved", Toast.LENGTH_SHORT).show()
+                        onBack()   // go back only after the save has finished
+                    }
                 },
                 enabled = canSave,
                 shape = RoundedCornerShape(20.dp),
