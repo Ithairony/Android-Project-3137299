@@ -31,6 +31,7 @@ import androidx.core.content.edit
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.griffith.androidproject3137299.notifications.createHabitChannel
 import com.griffith.androidproject3137299.ui.addhabit.AddHabitScreen
 import com.griffith.androidproject3137299.ui.home.HomeScreen
 import com.griffith.androidproject3137299.ui.settings.SettingsScreen
@@ -39,6 +40,9 @@ import com.griffith.androidproject3137299.ui.theme.AppTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Notification channel for habit updates
+        createHabitChannel(this)
 
         // Gets the preferences file
         val prefs = getSharedPreferences("Settings", MODE_PRIVATE)

@@ -63,6 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
+import com.griffith.androidproject3137299.notifications.notifyHabitCompleted
 import com.griffith.androidproject3137299.openProfile
 import com.griffith.androidproject3137299.sensors.distanceInMetres
 import com.griffith.androidproject3137299.sensors.rememberLocation
@@ -330,6 +331,10 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                 add(Manifest.permission.ACCESS_FINE_LOCATION)
                 add(Manifest.permission.ACCESS_COARSE_LOCATION)
             }
+            // Sensor habits send a notification when they complete themselves
+            if ((hasStepHabit || hasLocationHabit) && !isGranted(Manifest.permission.POST_NOTIFICATIONS)) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
         if (needed.isNotEmpty()) permissionLauncher.launch(needed.toTypedArray())
     }
@@ -344,6 +349,11 @@ fun HomeScreen(onAddHabit: () -> Unit) {
             val goal = habit.stepGoal
             if (goal != null && !habit.isDone && steps >= goal) {
                 setDone(habit.id, true)
+                notifyHabitCompleted(
+                    context, habit.id,
+                    "\"${habit.name}\" completed",
+                    "You reached $goal steps. Nice work!"
+                )
             }
         }
     }
@@ -361,6 +371,11 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                 distanceInMetres(current, lat, lng) <= habit.radius
             ) {
                 setDone(habit.id, true)
+                notifyHabitCompleted(
+                    context, habit.id,
+                    "\"${habit.name}\" completed",
+                    "You've arrived. Nice work!"
+                )
             }
         }
     }
