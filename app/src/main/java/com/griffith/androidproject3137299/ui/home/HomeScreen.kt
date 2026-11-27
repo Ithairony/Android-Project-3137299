@@ -1,7 +1,9 @@
 package com.griffith.androidproject3137299.ui.home
 
+import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -10,6 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,13 +23,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AddTask
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -38,11 +42,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,16 +57,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import com.griffith.androidproject3137299.data.AppDatabase
+import com.griffith.androidproject3137299.data.HabitEntity
 import com.griffith.androidproject3137299.openProfile
+import com.griffith.androidproject3137299.sensors.distanceInMetres
+import com.griffith.androidproject3137299.sensors.rememberLocation
 import com.griffith.androidproject3137299.sensors.rememberStepCount
 import com.griffith.androidproject3137299.ui.components.SectionLabel
 import com.griffith.androidproject3137299.ui.components.StreakCard
-import android.Manifest
-import android.location.Location
-import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
-import androidx.compose.material.icons.outlined.Place
-import com.griffith.androidproject3137299.sensors.distanceInMetres
-import com.griffith.androidproject3137299.sensors.rememberLocation
+import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 // Declaring a fake Habit just for design purposes
 data class Habit(
@@ -75,22 +80,6 @@ data class Habit(
     val latitude: Double? = null,
     val longitude: Double? = null,
     val radius: Int = 100             // Metres from the location that count as "arrived"
-)
-
-// Fake data for designing the Home screen, replaced by the database later
-//val fakeHabits = emptyList<Habit>()
-
-// Fake data for designing the Home screen, replaced by the database later
-val fakeHabits = listOf(
-    Habit(1, "Read for 15 minutes", "Mobile development notes", "08:00", isDone = true),
-    Habit(2, "Apply for 2 jobs", "Android roles", "18:30", isDone = true),
-    Habit(3, "Review code notes", "Summarize the day", "21:00", isDone = false),
-    Habit(4, "Go to the gym", "Biceps and chest", "22:00", isDone = false, latitude = 53.3371, longitude = -6.2929),
-    Habit(5, "Drink 2L of water", "Keep a bottle on the desk", "10:00", isDone = false),
-    Habit(6, "Walk 8,000 steps", "Lunch break walk", "13:00", isDone = false, stepGoal = 30),
-    Habit(7, "Practice Kotlin", "One small exercise", "16:00", isDone = false),
-    Habit(8, "Meditate for 10 minutes", "Breathing before dinner", "19:30", isDone = false),
-    Habit(9, "No phone after 23:00", "Wind down for sleep", "23:00", isDone = false)
 )
 
 @Composable
@@ -174,16 +163,20 @@ fun HabitRow(habit: Habit, steps: Int?, location: Location?, onToggle: () -> Uni
                     }
                 }
             }
-            // Reminder time in a small chip
-            Surface(
-                color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(8.dp)
-            ) {
-                Text(
-                    text = habit.time,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                )
+            // Reminder time in a small chip, only if the habit has one
+            if (habit.time.isNotBlank()) {
+                // Reminder time in a small chip
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = habit.time,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
             }
         }
     }
@@ -231,14 +224,36 @@ fun EmptyHabits() {
 
 @Composable
 fun HomeScreen(onAddHabit: () -> Unit) {
-    // A list Compose watches: when an item changes, the screen redraws
-    val habits = remember { fakeHabits.toMutableStateList() }
+    val context = LocalContext.current
+
+    // Database access
+    val dao = remember { AppDatabase.get(context).habitDao() }
+    val scope = rememberCoroutineScope()
+
+    // Today, as text for the database and as a weekday index (Monday = 0)
+    val today = LocalDate.now()
+    val todayText = today.toString()
+    val todayIndex = today.dayOfWeek.value - 1
+
+    // Every habit in the table; updates automatically when the table changes
+    val allHabits by remember { dao.getAll() }.collectAsState(initial = emptyList())
+
+    // Only habits that have started and are scheduled for today's weekday
+    val todayEntities = allHabits.filter { entity ->
+        entity.startDate <= todayText && todayIndex.toString() in entity.days.split(",")
+    }
+    val habits = todayEntities.map { it.toHabit(todayText) }
 
     // Variable to store remaining tasks
     val remaining = habits.count { !it.isDone }
 
-    val context = LocalContext.current
-
+    // Marks a habit done or not done today, and saves it
+    fun setDone(habitId: Int, done: Boolean) {
+        val entity = todayEntities.find { it.id == habitId } ?: return
+        scope.launch {
+            dao.update(entity.copy(lastCompletedDate = if (done) todayText else null))
+        }
+    }
     // Number of habits completed today
     val done = habits.count { it.isDone }
     // Hardcoded until the database can calculate it
@@ -281,10 +296,10 @@ fun HomeScreen(onAddHabit: () -> Unit) {
     // Every time the step count changes, complete any step habit that reached its goal
     LaunchedEffect(steps) {
         if (steps == null) return@LaunchedEffect
-        habits.forEachIndexed { index, habit ->
+        habits.forEach{ habit ->
             val goal = habit.stepGoal
             if (goal != null && !habit.isDone && steps >= goal) {
-                habits[index] = habit.copy(isDone = true)
+                setDone(habit.id, true)
             }
         }
     }
@@ -295,13 +310,13 @@ fun HomeScreen(onAddHabit: () -> Unit) {
     // Every time the position changes, complete any location habit the user has arrived at
     LaunchedEffect(location) {
         val current = location ?: return@LaunchedEffect
-        habits.forEachIndexed { index, habit ->
+        habits.forEach { habit ->
             val lat = habit.latitude
             val lng = habit.longitude
             if (lat != null && lng != null && !habit.isDone &&
                 distanceInMetres(current, lat, lng) <= habit.radius
             ) {
-                habits[index] = habit.copy(isDone = true)
+                setDone(habit.id, true)
             }
         }
     }
@@ -443,10 +458,7 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                         habit = habit,
                         steps = steps,
                         location = location,
-                        onToggle = {
-                            val index = habits.indexOf(habit)
-                            habits[index] = habit.copy(isDone = !habit.isDone)
-                        }
+                        onToggle = { setDone(habit.id, !habit.isDone) }
                     )
                 }
             }
@@ -464,3 +476,17 @@ fun HomeScreen(onAddHabit: () -> Unit) {
         }
     }
 }
+
+// Turns a database row into what the home screen displays.
+// A habit is "done" if it was last completed today.
+fun HabitEntity.toHabit(today: String) = Habit(
+    id = id,
+    name = name,
+    description = description,
+    time = reminderTime ?: "",
+    isDone = lastCompletedDate == today,
+    stepGoal = stepGoal,
+    latitude = latitude,
+    longitude = longitude,
+    radius = radius
+)
