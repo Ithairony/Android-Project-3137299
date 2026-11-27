@@ -69,7 +69,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.griffith.androidproject3137299.sensors.rememberLocation
-import com.griffith.androidproject3137299.ui.home.HabitType
+import com.griffith.androidproject3137299.data.HabitType
 import com.griffith.androidproject3137299.ui.settings.SettingsGroup
 import com.griffith.androidproject3137299.ui.settings.SettingsSwitchRow
 import java.time.LocalDate
