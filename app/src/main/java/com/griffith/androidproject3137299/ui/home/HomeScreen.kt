@@ -9,6 +9,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AddTask
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -83,9 +85,17 @@ data class Habit(
 )
 
 @Composable
-fun HabitRow(habit: Habit, steps: Int?, location: Location?, onToggle: () -> Unit) {
+fun HabitRow(habit: Habit, steps: Int?, location: Location?, onToggle: () -> Unit, onLongPress: () -> Unit) {
+    // Tap toggles the habit, long press asks to delete it
     OutlinedCard(
-        onClick = onToggle, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp)
+        shape = RoundedCornerShape(20.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))   // keeps the ripple inside the rounded corners
+            .combinedClickable(
+                onClick = onToggle,
+                onLongClick = onLongPress
+            )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -254,6 +264,15 @@ fun HomeScreen(onAddHabit: () -> Unit) {
             dao.update(entity.copy(lastCompletedDate = if (done) todayText else null))
         }
     }
+
+    // The habit the user long pressed, waiting for confirmation (null = no dialog)
+    var habitToDelete by remember { mutableStateOf<Habit?>(null) }
+
+    fun deleteHabit(habitId: Int) {
+        val entity = allHabits.find { it.id == habitId } ?: return
+        scope.launch { dao.delete(entity) }
+    }
+
     // Number of habits completed today
     val done = habits.count { it.isDone }
     // Hardcoded until the database can calculate it
@@ -452,13 +471,21 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                     }
                 }
                 item { SectionLabel("Today's checklist") }
+                item {
+                    Text(
+                        text = "Tap to complete, hold to delete.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 // One HabitRow per habit
                 items(habits, key = { it.id }) { habit ->
                     HabitRow(
                         habit = habit,
                         steps = steps,
                         location = location,
-                        onToggle = { setDone(habit.id, !habit.isDone) }
+                        onToggle = { setDone(habit.id, !habit.isDone) },
+                        onLongPress = { habitToDelete = habit }
                     )
                 }
             }
@@ -473,6 +500,26 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                 .padding(14.dp)
         ) {
             Icon(Icons.Filled.Add, contentDescription = "Add habit")
+        }
+
+        // Confirmation before deleting, only shown after a long press
+        habitToDelete?.let { habit ->
+            AlertDialog(
+                onDismissRequest = { habitToDelete = null },
+                title = { Text("Delete habit?") },
+                text = { Text("\"${habit.name}\" will be removed permanently.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        deleteHabit(habit.id)
+                        habitToDelete = null
+                    }) {
+                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { habitToDelete = null }) { Text("Cancel") }
+                }
+            )
         }
     }
 }
