@@ -1,6 +1,7 @@
 package com.griffith.androidproject3137299.ui.home
 
 import android.Manifest
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
@@ -59,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
 import com.griffith.androidproject3137299.openProfile
@@ -257,6 +259,31 @@ fun HomeScreen(onAddHabit: () -> Unit) {
     // Variable to store remaining tasks
     val remaining = habits.count { !it.isDone }
 
+    // Streak: consecutive days, where every habit due that day was completed
+    val prefs = remember { context.getSharedPreferences("Settings", Context.MODE_PRIVATE) }
+    val yesterdayText = today.minusDays(1).toString()
+
+    var streak by remember { mutableStateOf(prefs.getInt("streak", 0)) }
+    var lastPerfectDay by remember { mutableStateOf(prefs.getString("last perfect day", null)) }
+
+    // If the last perfect day was before yesterday, the streak is broken
+    val streakDays = if (lastPerfectDay == todayText || lastPerfectDay == yesterdayText) streak else 0
+
+    // When the last habit of the day is ticked, today counts toward the streak
+    val allDoneToday = habits.isNotEmpty() && remaining == 0
+
+    LaunchedEffect(allDoneToday) {
+        if (allDoneToday && lastPerfectDay != todayText) {
+            // Continue the streak if yesterday was perfect, otherwise start a new one
+            streak = if (lastPerfectDay == yesterdayText) streak + 1 else 1
+            lastPerfectDay = todayText
+            prefs.edit {
+                putInt("streak", streak)
+                putString("last perfect day", todayText)
+            }
+        }
+    }
+
     // Marks a habit done or not done today, and saves it
     fun setDone(habitId: Int, done: Boolean) {
         val entity = todayEntities.find { it.id == habitId } ?: return
@@ -275,8 +302,6 @@ fun HomeScreen(onAddHabit: () -> Unit) {
 
     // Number of habits completed today
     val done = habits.count { it.isDone }
-    // Hardcoded until the database can calculate it
-    val streakDays = 12
 
     // Checks if a permission has already been granted
     fun isGranted(permission: String) =
