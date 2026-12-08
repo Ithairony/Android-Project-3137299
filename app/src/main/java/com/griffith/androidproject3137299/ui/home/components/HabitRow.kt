@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Place
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
@@ -36,6 +37,9 @@ fun HabitRow(habit: Habit, steps: Int?, onToggle: () -> Unit, onLongPress: () ->
     // Tap toggles the habit, long press asks to delete it
     OutlinedCard(
         shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
+        ),
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))   // keeps the ripple inside the rounded corners
