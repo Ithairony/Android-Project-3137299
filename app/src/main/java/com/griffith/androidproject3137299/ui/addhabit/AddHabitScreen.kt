@@ -29,14 +29,10 @@ import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -62,6 +58,7 @@ import com.griffith.androidproject3137299.sensors.rememberLocation
 import com.griffith.androidproject3137299.ui.addhabit.components.ALL_DAYS
 import com.griffith.androidproject3137299.ui.addhabit.components.FieldLabel
 import com.griffith.androidproject3137299.ui.addhabit.components.FrequencySelector
+import com.griffith.androidproject3137299.ui.addhabit.components.HabitTypeDropdown
 import com.griffith.androidproject3137299.ui.addhabit.components.StartDateRow
 import com.griffith.androidproject3137299.ui.addhabit.components.StepGoalField
 import com.griffith.androidproject3137299.ui.settings.SettingsGroup
@@ -99,8 +96,7 @@ fun AddHabitScreen(onBack: () -> Unit) {
 
     // Type of habit and the extra data each type needs
     var habitType by remember { mutableStateOf(HabitType.Regular) }
-    // Is the type dropdown open?
-    var typeMenuExpanded by remember { mutableStateOf(false) }
+
     var stepGoal by remember { mutableStateOf("") }                 // text from the field
     var savedLocation by remember { mutableStateOf<Location?>(null) }
     var placeQuery by remember { mutableStateOf("") }
@@ -201,39 +197,10 @@ fun AddHabitScreen(onBack: () -> Unit) {
             )
 
             // Category of habit
-            FieldLabel("Type")
-            ExposedDropdownMenuBox(
-                expanded = typeMenuExpanded,
-                onExpandedChange = { typeMenuExpanded = it }
-            ) {
-                // Looks like a text field, but only shows the chosen type
-                OutlinedTextField(
-                    value = habitType.label,
-                    onValueChange = {},
-                    readOnly = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeMenuExpanded) },
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth()
-                )
-
-                // The list that opens underneath
-                ExposedDropdownMenu(
-                    expanded = typeMenuExpanded,
-                    onDismissRequest = { typeMenuExpanded = false }
-                ) {
-                    HabitType.entries.forEach { type ->
-                        DropdownMenuItem(
-                            text = { Text(type.label) },
-                            onClick = {
-                                habitType = type
-                                typeMenuExpanded = false
-                            }
-                        )
-                    }
-                }
-            }
+            HabitTypeDropdown(
+                habitType = habitType,
+                onHabitTypeChange = { habitType = it }
+            )
             // Extra field for step habits
             if (habitType == HabitType.Steps) {
                 StepGoalField(
