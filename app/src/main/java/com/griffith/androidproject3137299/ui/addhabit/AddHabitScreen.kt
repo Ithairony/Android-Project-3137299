@@ -11,11 +11,8 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,20 +23,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -61,8 +55,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -71,8 +63,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
-import com.griffith.androidproject3137299.sensors.rememberLocation
 import com.griffith.androidproject3137299.data.HabitType
+import com.griffith.androidproject3137299.sensors.rememberLocation
+import com.griffith.androidproject3137299.ui.addhabit.components.ALL_DAYS
+import com.griffith.androidproject3137299.ui.addhabit.components.FieldLabel
+import com.griffith.androidproject3137299.ui.addhabit.components.FrequencySelector
 import com.griffith.androidproject3137299.ui.settings.SettingsGroup
 import com.griffith.androidproject3137299.ui.settings.SettingsSwitchRow
 import kotlinx.coroutines.launch
@@ -97,10 +92,7 @@ fun AddHabitScreen(onBack: () -> Unit) {
     // Variables to store frequency of a habit
     var everyDay by remember { mutableStateOf(true) }
     // 0 - Monday --> 6 - Sunday
-    var selectedDays by remember { mutableStateOf(setOf(0, 1, 2, 3, 4, 5, 6)) }
-    val dayLetters = listOf("M", "T", "W", "T", "F", "S", "S")
-    val dayNames =
-        listOf("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    var selectedDays by remember { mutableStateOf(ALL_DAYS) }
 
     // The day the habit starts, today by default
     var startDate by remember { mutableStateOf(LocalDate.now()) }
@@ -109,14 +101,6 @@ fun AddHabitScreen(onBack: () -> Unit) {
     // Variables for the reminder
     var remindMe by remember { mutableStateOf(true) }
     var timeOfReminder by remember { mutableStateOf(LocalTime.of(12, 0)) }
-
-    // Variable to store text that goes under selected days
-    val frequencyText = when {
-        selectedDays.size == 7 -> "Repeats every day."  // If every day
-        selectedDays.isEmpty() -> "Pick at least one day."  // If no days are selected
-        //  Else display selected days followed by ", " and a "." at the end
-        else -> "Repeats on " + selectedDays.sorted().joinToString(", ") { dayNames[it] } + "."
-    }
 
     // Type of habit and the extra data each type needs
     var habitType by remember { mutableStateOf(HabitType.Regular) }
@@ -343,70 +327,11 @@ fun AddHabitScreen(onBack: () -> Unit) {
             }
 
             // Frequency of habit
-            FieldLabel("Frequency")
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ChoicePill(
-                    text = "Every day",
-                    selected = everyDay,
-                    onClick = {
-                        everyDay = true
-                        selectedDays = setOf(0, 1, 2, 3, 4, 5, 6)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                ChoicePill(
-                    text = "Custom days",
-                    selected = !everyDay,
-                    onClick = { everyDay = false },
-                    modifier = Modifier.weight(1f)
-                )
-            }
-
-            // If every day is selected this is not shown
-            if (!everyDay) {
-                // Row to store selectable days letter, only shown on custom days mode
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    dayLetters.forEachIndexed { index, letter ->
-                        val isSelected = index in selectedDays
-
-                        // Round container to store weekdays Initials
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
-                                .clickable(enabled = !everyDay) {
-                                    selectedDays =
-                                        if (isSelected) selectedDays - index else selectedDays + index
-                                }
-
-                                .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent
-                                ),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = letter,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                else MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            }
-
-            Text(
-                text = frequencyText,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (selectedDays.isEmpty()) MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant
+            FrequencySelector(
+                everyDay = everyDay,
+                selectedDays = selectedDays,
+                onEveryDayChange = { everyDay = it },
+                onSelectedDaysChange = { selectedDays = it }
             )
 
             Spacer(Modifier.height(8.dp))
@@ -563,57 +488,4 @@ fun AddHabitScreen(onBack: () -> Unit) {
         }
     }
 }
-
-// Function to display field label
-@Composable
-private fun FieldLabel(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 8.dp)
-    )
-}
-
-// "Every day" " Custom days" selection pill
-@Composable
-fun ChoicePill(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    OutlinedButton(
-        onClick = onClick,
-        modifier = modifier.height(52.dp),
-        shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(
-            width = if (selected) 2.dp else 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.outlineVariant
-        ),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer
-            else Color.Transparent
-        )
-    ) {
-        if (selected) {
-            Icon(
-                imageVector = Icons.Filled.Check,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(6.dp))
-        }
-        Text(
-            text = text,
-            color = if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal
-        )
-    }
-}
-
 
