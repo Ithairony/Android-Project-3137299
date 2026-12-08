@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -53,7 +52,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -65,6 +63,7 @@ import com.griffith.androidproject3137299.ui.addhabit.components.ALL_DAYS
 import com.griffith.androidproject3137299.ui.addhabit.components.FieldLabel
 import com.griffith.androidproject3137299.ui.addhabit.components.FrequencySelector
 import com.griffith.androidproject3137299.ui.addhabit.components.StartDateRow
+import com.griffith.androidproject3137299.ui.addhabit.components.StepGoalField
 import com.griffith.androidproject3137299.ui.settings.SettingsGroup
 import com.griffith.androidproject3137299.ui.settings.SettingsSwitchRow
 import kotlinx.coroutines.launch
@@ -237,20 +236,13 @@ fun AddHabitScreen(onBack: () -> Unit) {
             }
             // Extra field for step habits
             if (habitType == HabitType.Steps) {
-                FieldLabel("Step goal")
-                OutlinedTextField(
-                    value = stepGoal,
-                    // Only keep digits, so the goal is always a valid number
-                    onValueChange = { stepGoal = it.filter { char -> char.isDigit() } },
-                    placeholder = { Text("e.g. 8000") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.fillMaxWidth()
+                StepGoalField(
+                    stepGoal = stepGoal,
+                    onStepGoalChange = { stepGoal = it }
                 )
             }
 
-            // Extra field for step habits
+            // Extra field for location habits
             if (habitType == HabitType.Location) {
                 FieldLabel("Place")
                 OutlinedTextField(
