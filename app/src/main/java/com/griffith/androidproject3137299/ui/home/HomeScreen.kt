@@ -1,10 +1,8 @@
 package com.griffith.androidproject3137299.ui.home
 
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Location
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -14,7 +12,6 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -49,7 +47,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,35 +57,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
-import com.griffith.androidproject3137299.data.AppDatabase
-import com.griffith.androidproject3137299.data.HabitEntity
-import com.griffith.androidproject3137299.notifications.notifyHabitCompleted
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.androidproject3137299.openProfile
-import com.griffith.androidproject3137299.sensors.distanceInMetres
 import com.griffith.androidproject3137299.sensors.rememberLocation
 import com.griffith.androidproject3137299.sensors.rememberStepCount
 import com.griffith.androidproject3137299.ui.components.SectionLabel
 import com.griffith.androidproject3137299.ui.components.StreakCard
-import kotlinx.coroutines.launch
-import java.time.LocalDate
 
-// Declaring a fake Habit just for design purposes
-data class Habit(
-    val id: Int,
-    val name: String,
-    val description: String,
-    val time: String,
-    val isDone: Boolean,
-    val stepGoal: Int? = null,        // Only set for step based habits
-    // Only set for location based habits
-    val latitude: Double? = null,
-    val longitude: Double? = null,
-    val radius: Int = 100             // Metres from the location that count as "arrived"
-)
 
 @Composable
-fun HabitRow(habit: Habit, steps: Int?, location: Location?, onToggle: () -> Unit, onLongPress: () -> Unit) {
+fun HabitRow(habit: Habit, steps: Int?, onToggle: () -> Unit, onLongPress: () -> Unit) {
     // Tap toggles the habit, long press asks to delete it
     OutlinedCard(
         shape = RoundedCornerShape(20.dp),
@@ -156,7 +134,6 @@ fun HabitRow(habit: Habit, steps: Int?, location: Location?, onToggle: () -> Uni
                     }
                 }
 
-                // Live distance, only for habits with a location ( ***ONLY FOR DEMO*** I don't want this displayed on the habit )
                 // Tells the user this habit ticks itself using GPS
                 if (habit.latitude != null && habit.longitude != null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -176,7 +153,6 @@ fun HabitRow(habit: Habit, steps: Int?, location: Location?, onToggle: () -> Uni
                     }
                 }
             }
-            // Reminder time in a small chip, only if the habit has one
             if (habit.time.isNotBlank()) {
                 // Reminder time in a small chip
                 Surface(
@@ -236,73 +212,16 @@ fun EmptyHabits() {
 }
 
 @Composable
-fun HomeScreen(onAddHabit: () -> Unit) {
+fun HomeScreen(onAddHabit: () -> Unit, vm: HomeViewModel = viewModel()) {
     val context = LocalContext.current
 
-    // Database access
-    val dao = remember { AppDatabase.get(context).habitDao() }
-    val scope = rememberCoroutineScope()
-
-    // Today, as text for the database and as a weekday index (Monday = 0)
-    val today = LocalDate.now()
-    val todayText = today.toString()
-    val todayIndex = today.dayOfWeek.value - 1
-
-    // Every habit in the table; updates automatically when the table changes
-    val allHabits by remember { dao.getAll() }.collectAsState(initial = emptyList())
-
-    // Only habits that have started and are scheduled for today's weekday
-    val todayEntities = allHabits.filter { entity ->
-        entity.startDate <= todayText && todayIndex.toString() in entity.days.split(",")
-    }
-    val habits = todayEntities.map { it.toHabit(todayText) }
-
-    // Variable to store remaining tasks
+    // Today's habits and the streak come from the ViewModel
+    val habits by vm.habits.collectAsState()
     val remaining = habits.count { !it.isDone }
-
-    // Streak: consecutive days, where every habit due that day was completed
-    val prefs = remember { context.getSharedPreferences("Settings", Context.MODE_PRIVATE) }
-    val yesterdayText = today.minusDays(1).toString()
-
-    var streak by remember { mutableStateOf(prefs.getInt("streak", 0)) }
-    var lastPerfectDay by remember { mutableStateOf(prefs.getString("last perfect day", null)) }
-
-    // If the last perfect day was before yesterday, the streak is broken
-    val streakDays = if (lastPerfectDay == todayText || lastPerfectDay == yesterdayText) streak else 0
-
-    // When the last habit of the day is ticked, today counts toward the streak
-    val allDoneToday = habits.isNotEmpty() && remaining == 0
-
-    LaunchedEffect(allDoneToday) {
-        if (allDoneToday && lastPerfectDay != todayText) {
-            // Continue the streak if yesterday was perfect, otherwise start a new one
-            streak = if (lastPerfectDay == yesterdayText) streak + 1 else 1
-            lastPerfectDay = todayText
-            prefs.edit {
-                putInt("streak", streak)
-                putString("last perfect day", todayText)
-            }
-        }
-    }
-
-    // Marks a habit done or not done today, and saves it
-    fun setDone(habitId: Int, done: Boolean) {
-        val entity = todayEntities.find { it.id == habitId } ?: return
-        scope.launch {
-            dao.update(entity.copy(lastCompletedDate = if (done) todayText else null))
-        }
-    }
+    val streakDays = vm.streakDays
 
     // The habit the user long pressed, waiting for confirmation (null = no dialog)
     var habitToDelete by remember { mutableStateOf<Habit?>(null) }
-
-    fun deleteHabit(habitId: Int) {
-        val entity = allHabits.find { it.id == habitId } ?: return
-        scope.launch { dao.delete(entity) }
-    }
-
-    // Number of habits completed today
-    val done = habits.count { it.isDone }
 
     // Checks if a permission has already been granted
     fun isGranted(permission: String) =
@@ -339,45 +258,16 @@ fun HomeScreen(onAddHabit: () -> Unit) {
         if (needed.isNotEmpty()) permissionLauncher.launch(needed.toTypedArray())
     }
 
-    // Listen to the sensor only when it's useful
+    // Sensors stay in the UI; the ViewModel decides when a habit is complete.
+    // Keyed on habits too, so a newly added habit is checked straight away.
     val steps = rememberStepCount(enabled = hasStepPermission && hasStepHabit)
-
-    // Every time the step count changes, complete any step habit that reached its goal
-    LaunchedEffect(steps) {
-        if (steps == null) return@LaunchedEffect
-        habits.forEach{ habit ->
-            val goal = habit.stepGoal
-            if (goal != null && !habit.isDone && steps >= goal) {
-                setDone(habit.id, true)
-                notifyHabitCompleted(
-                    context, habit.id,
-                    "\"${habit.name}\" completed",
-                    "You reached $goal steps. Nice work!"
-                )
-            }
-        }
+    LaunchedEffect(steps, habits) {
+        steps?.let { vm.onStepsChanged(it) }
     }
 
-    // Listen to GPS only when a location habit exists and permission was given
     val location = rememberLocation(enabled = hasLocationPermission && hasLocationHabit)
-
-    // Every time the position changes, complete any location habit the user has arrived at
-    LaunchedEffect(location) {
-        val current = location ?: return@LaunchedEffect
-        habits.forEach { habit ->
-            val lat = habit.latitude
-            val lng = habit.longitude
-            if (lat != null && lng != null && !habit.isDone &&
-                distanceInMetres(current, lat, lng) <= habit.radius
-            ) {
-                setDone(habit.id, true)
-                notifyHabitCompleted(
-                    context, habit.id,
-                    "\"${habit.name}\" completed",
-                    "You've arrived. Nice work!"
-                )
-            }
-        }
+    LaunchedEffect(location, habits) {
+        location?.let { vm.onLocationChanged(it) }
     }
 
     Box(
@@ -472,7 +362,7 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                         )
                         Spacer(Modifier.height(8.dp))
                         LinearProgressIndicator(
-                            progress = { habits.count { it.isDone } / habits.size.toFloat() },
+                            progress = { (habits.size - remaining) / habits.size.toFloat() },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp),
@@ -523,8 +413,7 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                     HabitRow(
                         habit = habit,
                         steps = steps,
-                        location = location,
-                        onToggle = { setDone(habit.id, !habit.isDone) },
+                        onToggle = { vm.setDone(habit.id, !habit.isDone) },
                         onLongPress = { habitToDelete = habit }
                     )
                 }
@@ -550,7 +439,7 @@ fun HomeScreen(onAddHabit: () -> Unit) {
                 text = { Text("\"${habit.name}\" will be removed permanently.") },
                 confirmButton = {
                     TextButton(onClick = {
-                        deleteHabit(habit.id)
+                        vm.delete(habit.id)
                         habitToDelete = null
                     }) {
                         Text("Delete", color = MaterialTheme.colorScheme.error)
@@ -564,16 +453,3 @@ fun HomeScreen(onAddHabit: () -> Unit) {
     }
 }
 
-// Turns a database row into what the home screen displays.
-// A habit is "done" if it was last completed today.
-fun HabitEntity.toHabit(today: String) = Habit(
-    id = id,
-    name = name,
-    description = description,
-    time = reminderTime ?: "",
-    isDone = lastCompletedDate == today,
-    stepGoal = stepGoal,
-    latitude = latitude,
-    longitude = longitude,
-    radius = radius
-)
