@@ -1,7 +1,6 @@
 package com.griffith.androidproject3137299.ui.addhabit
 
 import android.Manifest
-import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
@@ -9,7 +8,6 @@ import android.location.Location
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,15 +16,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,10 +52,9 @@ import com.griffith.androidproject3137299.ui.addhabit.components.ALL_DAYS
 import com.griffith.androidproject3137299.ui.addhabit.components.FieldLabel
 import com.griffith.androidproject3137299.ui.addhabit.components.FrequencySelector
 import com.griffith.androidproject3137299.ui.addhabit.components.HabitTypeDropdown
+import com.griffith.androidproject3137299.ui.addhabit.components.ReminderSection
 import com.griffith.androidproject3137299.ui.addhabit.components.StartDateRow
 import com.griffith.androidproject3137299.ui.addhabit.components.StepGoalField
-import com.griffith.androidproject3137299.ui.settings.SettingsGroup
-import com.griffith.androidproject3137299.ui.settings.SettingsSwitchRow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
@@ -291,64 +283,13 @@ fun AddHabitScreen(onBack: () -> Unit) {
 
             Spacer(Modifier.height(8.dp))
 
-            // Reminder card, reusing the components from Settings screen
-            SettingsGroup {
-                SettingsSwitchRow(
-                    icon = Icons.Outlined.Notifications,
-                    title = "Remind me",
-                    description = "A nudge to stay on track",
-                    checked = remindMe,
-                    onCheckedChange = { remindMe = it }
-                )
-
-                if (remindMe) {
-                    OutlinedCard(
-                        onClick = {
-                            TimePickerDialog(
-                                context,
-                                { _, hour, minute -> timeOfReminder = LocalTime.of(hour, minute) },
-                                timeOfReminder.hour,
-                                timeOfReminder.minute,
-                                true // 24-hour clock
-                            ).show()
-                        },
-                        shape = RoundedCornerShape(16.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Outlined.Schedule,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = "Reminder time",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = timeOfReminder.format(DateTimeFormatter.ofPattern("HH:mm")),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Icon(
-                                imageVector = Icons.Filled.KeyboardArrowDown,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                }
-            }
+            // Reminder
+            ReminderSection(
+                remindMe = remindMe,
+                timeOfReminder = timeOfReminder,
+                onRemindMeChange = { remindMe = it },
+                onTimeChange = { timeOfReminder = it }
+            )
 
             // Habit start date
             StartDateRow(
