@@ -199,7 +199,7 @@ fun HomeScreen(onAddHabit: () -> Unit, vm: HomeViewModel = viewModel()) {
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "Progress",
+                            text = if (remaining == 0) "Completed" else "Progress",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -210,7 +210,8 @@ fun HomeScreen(onAddHabit: () -> Unit, vm: HomeViewModel = viewModel()) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(6.dp),
-                            color = MaterialTheme.colorScheme.primary,
+                            color = if (remaining == 0) MaterialTheme.colorScheme.tertiary
+                                else MaterialTheme.colorScheme.primary,
                             trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                         )
 
