@@ -1,7 +1,6 @@
 package com.griffith.androidproject3137299.ui.addhabit
 
 import android.Manifest
-import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import android.content.pm.PackageManager
 import android.location.Address
@@ -11,7 +10,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,7 +26,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.Search
@@ -68,6 +64,7 @@ import com.griffith.androidproject3137299.sensors.rememberLocation
 import com.griffith.androidproject3137299.ui.addhabit.components.ALL_DAYS
 import com.griffith.androidproject3137299.ui.addhabit.components.FieldLabel
 import com.griffith.androidproject3137299.ui.addhabit.components.FrequencySelector
+import com.griffith.androidproject3137299.ui.addhabit.components.StartDateRow
 import com.griffith.androidproject3137299.ui.settings.SettingsGroup
 import com.griffith.androidproject3137299.ui.settings.SettingsSwitchRow
 import kotlinx.coroutines.launch
@@ -96,7 +93,6 @@ fun AddHabitScreen(onBack: () -> Unit) {
 
     // The day the habit starts, today by default
     var startDate by remember { mutableStateOf(LocalDate.now()) }
-    val dateFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy")
 
     // Variables for the reminder
     var remindMe by remember { mutableStateOf(true) }
@@ -396,51 +392,10 @@ fun AddHabitScreen(onBack: () -> Unit) {
             }
 
             // Habit start date
-            Row(
-                modifier = Modifier
-                    .clickable {
-                        val dialog = DatePickerDialog(
-                            context,
-                            { _, year, month, day ->
-                                // DatePickerDialog counts months from 0, LocalDate from 1
-                                startDate = LocalDate.of(year, month + 1, day)
-                            },
-                            startDate.year,
-                            startDate.monthValue - 1,
-                            startDate.dayOfMonth
-                        )
-                        // A habit can't start in the past
-                        dialog.datePicker.minDate = System.currentTimeMillis()
-                        dialog.show()
-                    }
-                    .padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.CalendarMonth,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = if (startDate == LocalDate.now()) "Starts today · ${
-                        startDate.format(
-                            dateFormatter
-                        )
-                    }"
-                    else "Starts on ${startDate.format(dateFormatter)}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    imageVector = Icons.Filled.KeyboardArrowDown,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            StartDateRow(
+                startDate = startDate,
+                onStartDateChange = { startDate = it }
+            )
 
             Spacer(Modifier.height(16.dp))
 
