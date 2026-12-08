@@ -1,6 +1,5 @@
 package com.griffith.androidproject3137299.ui.addhabit
 
-import android.location.Location
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,21 +22,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.griffith.androidproject3137299.data.AppDatabase
-import com.griffith.androidproject3137299.data.HabitEntity
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.androidproject3137299.data.HabitType
-import com.griffith.androidproject3137299.ui.addhabit.components.ALL_DAYS
 import com.griffith.androidproject3137299.ui.addhabit.components.FieldLabel
 import com.griffith.androidproject3137299.ui.addhabit.components.FrequencySelector
 import com.griffith.androidproject3137299.ui.addhabit.components.HabitTypeDropdown
@@ -45,49 +37,12 @@ import com.griffith.androidproject3137299.ui.addhabit.components.LocationPicker
 import com.griffith.androidproject3137299.ui.addhabit.components.ReminderSection
 import com.griffith.androidproject3137299.ui.addhabit.components.StartDateRow
 import com.griffith.androidproject3137299.ui.addhabit.components.StepGoalField
-import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddHabitScreen(onBack: () -> Unit) {
+fun AddHabitScreen(onBack: () -> Unit, vm: AddHabitViewModel = viewModel()) {
 
     val context = LocalContext.current
-
-    // Database access, used by the Save button
-    val dao = remember { AppDatabase.get(context).habitDao() }
-    val scope = rememberCoroutineScope()
-
-    // Variables to stores user input when adding a new habit
-    var habitName by remember { mutableStateOf("") }
-    var habitDescription by remember { mutableStateOf("") }
-
-    // Variables to store frequency of a habit
-    var everyDay by remember { mutableStateOf(true) }
-    // 0 - Monday --> 6 - Sunday
-    var selectedDays by remember { mutableStateOf(ALL_DAYS) }
-
-    // The day the habit starts, today by default
-    var startDate by remember { mutableStateOf(LocalDate.now()) }
-
-    // Variables for the reminder
-    var remindMe by remember { mutableStateOf(true) }
-    var timeOfReminder by remember { mutableStateOf(LocalTime.of(12, 0)) }
-
-    // Type of habit and the extra data each type needs
-    var habitType by remember { mutableStateOf(HabitType.Regular) }
-
-    var stepGoal by remember { mutableStateOf("") }                 // text from the field
-    var savedLocation by remember { mutableStateOf<Location?>(null) }
-
-    // Making sure no habit is saved without a name and at least one day
-    val canSave = habitName.isNotBlank() && selectedDays.isNotEmpty() && when (habitType) {
-        HabitType.Regular -> true
-        HabitType.Steps -> (stepGoal.toIntOrNull() ?: 0) > 0
-        HabitType.Location -> savedLocation != null
-    }
 
     Column(
         modifier = Modifier
@@ -126,11 +81,11 @@ fun AddHabitScreen(onBack: () -> Unit) {
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Name of habit name
+            // Habit name
             FieldLabel("Habit name")
             OutlinedTextField(
-                value = habitName,
-                onValueChange = { habitName = it },
+                value = vm.habitName,
+                onValueChange = { vm.habitName = it },
                 placeholder = { Text("e.g. Study") },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
@@ -140,8 +95,8 @@ fun AddHabitScreen(onBack: () -> Unit) {
             // Description of habit
             FieldLabel("Description")
             OutlinedTextField(
-                value = habitDescription,
-                onValueChange = { habitDescription = it },
+                value = vm.habitDescription,
+                onValueChange = { vm.habitDescription = it },
                 placeholder = { Text("e.g. Study for exam") },
                 minLines = 1,
                 shape = RoundedCornerShape(16.dp),
@@ -150,78 +105,60 @@ fun AddHabitScreen(onBack: () -> Unit) {
 
             // Category of habit
             HabitTypeDropdown(
-                habitType = habitType,
-                onHabitTypeChange = { habitType = it }
+                habitType = vm.habitType,
+                onHabitTypeChange = { vm.habitType = it }
             )
             // Extra field for step habits
-            if (habitType == HabitType.Steps) {
+            if (vm.habitType == HabitType.Steps) {
                 StepGoalField(
-                    stepGoal = stepGoal,
-                    onStepGoalChange = { stepGoal = it }
+                    stepGoal = vm.stepGoal,
+                    onStepGoalChange = { vm.stepGoal = it }
                 )
             }
 
             // Extra field for location habits
-            if (habitType == HabitType.Location) {
+            if (vm.habitType == HabitType.Location) {
                 LocationPicker(
-                    savedLocation = savedLocation,
-                    onLocationChange = { savedLocation = it }
+                    savedLocation = vm.savedLocation,
+                    onLocationChange = { vm.savedLocation = it }
                 )
             }
 
             // Frequency of habit
             FrequencySelector(
-                everyDay = everyDay,
-                selectedDays = selectedDays,
-                onEveryDayChange = { everyDay = it },
-                onSelectedDaysChange = { selectedDays = it }
+                everyDay = vm.everyDay,
+                selectedDays = vm.selectedDays,
+                onEveryDayChange = { vm.everyDay = it },
+                onSelectedDaysChange = { vm.selectedDays = it }
             )
 
             Spacer(Modifier.height(8.dp))
 
             // Reminder
             ReminderSection(
-                remindMe = remindMe,
-                timeOfReminder = timeOfReminder,
-                onRemindMeChange = { remindMe = it },
-                onTimeChange = { timeOfReminder = it }
+                remindMe = vm.remindMe,
+                timeOfReminder = vm.timeOfReminder,
+                onRemindMeChange = { vm.remindMe = it },
+                onTimeChange = { vm.timeOfReminder = it }
             )
 
             // Habit start date
             StartDateRow(
-                startDate = startDate,
-                onStartDateChange = { startDate = it }
+                startDate = vm.startDate,
+                onStartDateChange = { vm.startDate = it }
             )
 
             Spacer(Modifier.height(16.dp))
 
-            // Save button: now saving to the database
+            // Save button
             Button(
                 onClick = {
-                    // Build the row to store, using only the fields this habit type needs
-                    val newHabit = HabitEntity(
-                        name = habitName.trim(),
-                        description = habitDescription.trim(),
-                        type = habitType,
-                        days = selectedDays.sorted().joinToString(","),
-                        reminderTime = if (remindMe) timeOfReminder.format(
-                            DateTimeFormatter.ofPattern(
-                                "HH:mm"
-                            )
-                        ) else null,
-                        startDate = startDate.toString(),
-                        stepGoal = if (habitType == HabitType.Steps) stepGoal.toIntOrNull() else null,
-                        latitude = if (habitType == HabitType.Location) savedLocation?.latitude else null,
-                        longitude = if (habitType == HabitType.Location) savedLocation?.longitude else null
-                    )
-
-                    scope.launch {
-                        dao.insert(newHabit)
-                        Toast.makeText(context, "Habit \"${newHabit.name}\" saved", Toast.LENGTH_SHORT).show()
+                    vm.save { name ->
+                        Toast.makeText(context, "Habit \"$name\" saved", Toast.LENGTH_SHORT).show()
                         onBack()   // go back only after the save has finished
                     }
                 },
-                enabled = canSave,
+                enabled = vm.canSave,
                 shape = RoundedCornerShape(20.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -230,7 +167,7 @@ fun AddHabitScreen(onBack: () -> Unit) {
                 Text(text = "SAVE HABIT", fontWeight = FontWeight.SemiBold)
             }
             Text(
-                text = "You can change these details anytime.",
+                text = "You can delete a habit anytime by holding it.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
