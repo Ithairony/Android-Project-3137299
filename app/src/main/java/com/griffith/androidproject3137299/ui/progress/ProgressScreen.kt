@@ -18,17 +18,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.androidproject3137299.ui.components.SectionLabel
 import com.griffith.androidproject3137299.ui.progress.components.HabitWeekRow
 import com.griffith.androidproject3137299.ui.progress.components.StatCard
 import com.griffith.androidproject3137299.ui.progress.components.WeeklyCompletionCard
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 private fun daysText(n: Int) = if (n == 1) "1 day" else "$n days"
 
-// Weekly overview: completion chart, streaks and each habit's week.
-// Uses sample data for now; the real history comes from the database in the next step.
 @Composable
-fun ProgressScreen(state: ProgressUiState = sampleProgress) {
+fun ProgressScreen(vm: ProgressViewModel = viewModel()) {
+    val state by vm.state.collectAsState()
+    ProgressContent(state)
+}
+
+// Weekly overview: completion chart, streaks and each habit's week.
+// ProgressScreen gets the real data from ProgressViewModel; ProgressContent only draws it.
+@Composable
+fun ProgressContent(state: ProgressUiState) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -84,14 +93,23 @@ fun ProgressScreen(state: ProgressUiState = sampleProgress) {
             }
         }
 
-        items(state.habits) { habit -> HabitWeekRow(habit) }
-
-        item {
-            Text(
-                text = "Outlined = today · Grey = upcoming · Red = missed",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        if (state.habits.isEmpty()) {
+            item {
+                Text(
+                    text = "No habits yet. Add one on the Home screen and your week will show up here.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        } else {
+            items(state.habits) { habit -> HabitWeekRow(habit) }
+            item {
+                Text(
+                    text = "Outlined = today · Grey = upcoming · Red = missed",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

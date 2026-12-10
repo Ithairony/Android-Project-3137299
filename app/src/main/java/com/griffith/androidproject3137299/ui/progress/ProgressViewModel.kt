@@ -1,0 +1,73 @@
+package com.griffith.androidproject3137299.ui.progress
+
+import android.app.Application
+import android.content.Context
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.griffith.androidproject3137299.data.AppDatabase
+import com.griffith.androidproject3137299.data.HabitEntity
+import com.griffith.androidproject3137299.data.HabitLogEntity
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+
+// Builds this week's progress from the habits table and the habit_logs history.
+// Updates live: ticking a habit on Home changes the chart here straight away.
+class ProgressViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val db = AppDatabase.get(application)
+    private val prefs = application.getSharedPreferences("Settings", Context.MODE_PRIVATE)
+    private val monday = LocalDate.now().with(DayOfWeek.MONDAY)
+
+    // combine: whenever either table changes, the state is rebuilt
+    val state: StateFlow<ProgressUiState> =
+        combine(db.habitDao().getAll(), db.habitLogDao().getLogsSince(monday.toString())) { habits, logs ->
+            buildState(habits, logs)
+        }.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            buildState(emptyList(), emptyList())
+        )
+
+    private fun buildState(habits: List<HabitEntity>, logs: List<HabitLogEntity>): ProgressUiState {
+        val today = LocalDate.now()
+        val todayIndex = today.dayOfWeek.value - 1          // Monday = 0
+        val done = logs.map { it.habitId to it.date }.toSet()
+
+        // One row per habit that has already started
+        val weeks = habits
+            .filter { it.startDate <= today.toString() }
+            .map { habit ->
+                val scheduled = habit.days.split(",").mapNotNull { it.toIntOrNull() }.toSet()
+                val days = (0..6).map { i ->
+                    val date = monday.plusDays(i.toLong()).toString()
+                    when {
+                        i !in scheduled || date < habit.startDate -> DayStatus.Off
+                        (habit.id to date) in done -> DayStatus.Done
+                        i == todayIndex -> DayStatus.Today
+                        i < todayIndex -> DayStatus.Missed
+                        else -> DayStatus.Upcoming
+                    }
+                }
+                HabitWeek(habit.name, habit.reminderTime ?: "", days)
+            }
+
+        // Same streak rule as Home: broken if the last perfect day was before yesterday
+        val streak = prefs.getInt("streak", 0)
+        val lastPerfect = prefs.getString("last perfect day", null)
+        val current = if (lastPerfect == today.toString() ||
+            lastPerfect == today.minusDays(1).toString()) streak else 0
+
+        return ProgressUiState(
+            weekLabel = "Week of " + monday.format(DateTimeFormatter.ofPattern("d MMM")),
+            todayIndex = todayIndex,
+            currentStreak = current,
+            bestStreak = maxOf(prefs.getInt("best streak", 0), current),
+            habits = weeks
+        )
+    }
+}

@@ -34,7 +34,7 @@ data class ProgressUiState(
     val percentSoFar: Int get() = if (dueSoFar == 0) 0 else doneSoFar * 100 / dueSoFar
 }
 
-// Sample data so the screen is never empty while the history table is being built
+// Sample data for previews and testing the layout without a database
 val sampleProgress = ProgressUiState(
     weekLabel = "Week of 7 Dec",
     todayIndex = 3,
