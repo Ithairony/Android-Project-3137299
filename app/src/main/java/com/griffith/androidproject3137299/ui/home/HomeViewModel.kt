@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
+import com.griffith.androidproject3137299.data.HabitLogEntity
 import com.griffith.androidproject3137299.notifications.notifyHabitCompleted
 import com.griffith.androidproject3137299.sensors.distanceInMetres
 import kotlinx.coroutines.flow.SharingStarted
@@ -53,6 +54,7 @@ fun HabitEntity.toHabit(today: String) = Habit(
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val dao = AppDatabase.get(application).habitDao()
+    private val logDao = AppDatabase.get(application).habitLogDao()
     private val prefs = application.getSharedPreferences("Settings", Context.MODE_PRIVATE)
 
     // Functions instead of values, so they always return the real current date
@@ -97,16 +99,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         // Continue the streak if yesterday was perfect, otherwise start a new one
         streak = if (lastPerfectDay == yesterdayText()) streak + 1 else 1
         lastPerfectDay = today
+        // Best streak only ever goes up
+        val best = maxOf(prefs.getInt("best streak", 0), streak)
         prefs.edit {
             putInt("streak", streak)
             putString("last perfect day", today)
+            putInt("best streak", best)
         }
     }
 
-    // Marks a habit done or not done today
+    // Marks a habit done or not done today, and keeps the history in habit_logs
     fun setDone(habitId: Int, done: Boolean) {
+        val today = todayText()
         viewModelScope.launch {
-            dao.setLastCompleted(habitId, if (done) todayText() else null)
+            dao.setLastCompleted(habitId, if (done) today else null)
+            if (done) logDao.insert(HabitLogEntity(habitId, today))
+            else logDao.delete(habitId, today)
         }
     }
 
