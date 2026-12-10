@@ -1,0 +1,97 @@
+package com.griffith.androidproject3137299.ui.progress
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.griffith.androidproject3137299.ui.components.SectionLabel
+import com.griffith.androidproject3137299.ui.progress.components.HabitWeekRow
+import com.griffith.androidproject3137299.ui.progress.components.StatCard
+import com.griffith.androidproject3137299.ui.progress.components.WeeklyCompletionCard
+
+private fun daysText(n: Int) = if (n == 1) "1 day" else "$n days"
+
+// Weekly overview: completion chart, streaks and each habit's week.
+// Uses sample data for now; the real history comes from the database in the next step.
+@Composable
+fun ProgressScreen(state: ProgressUiState = sampleProgress) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column {
+                Text(
+                    text = "Progress",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "Small steps. Real momentum.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        item { WeeklyCompletionCard(state) }
+
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                StatCard(
+                    value = daysText(state.currentStreak),
+                    label = "Current streak",
+                    icon = Icons.Outlined.LocalFireDepartment,
+                    highlighted = true,
+                    modifier = Modifier.weight(1f)
+                )
+                StatCard(
+                    value = daysText(state.bestStreak),
+                    label = "Best streak",
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+
+        item {
+            Row(verticalAlignment = Alignment.Bottom) {
+                SectionLabel("Habit history")
+                Spacer(Modifier.weight(1f))
+                Text(
+                    text = "This week",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        items(state.habits) { habit -> HabitWeekRow(habit) }
+
+        item {
+            Text(
+                text = "Outlined = today · Grey = upcoming · Red = missed",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}

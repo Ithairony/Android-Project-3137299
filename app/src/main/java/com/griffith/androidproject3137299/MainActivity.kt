@@ -34,6 +34,7 @@ import androidx.navigation.compose.rememberNavController
 import com.griffith.androidproject3137299.notifications.createHabitChannel
 import com.griffith.androidproject3137299.ui.addhabit.AddHabitScreen
 import com.griffith.androidproject3137299.ui.home.HomeScreen
+import com.griffith.androidproject3137299.ui.progress.ProgressScreen
 import com.griffith.androidproject3137299.ui.settings.SettingsScreen
 import com.griffith.androidproject3137299.ui.theme.AppTheme
 
@@ -92,7 +93,7 @@ class MainActivity : ComponentActivity() {
 // Enum Class to hold values for the Bottom Bar "Links"
 enum class Tab(val label: String, val icon: ImageVector) {
     Home("Home", Icons.Filled.Home),
-    Reports("Reports", Icons.Filled.DateRange),
+    Progress("Progress", Icons.Filled.DateRange),
     Settings("Settings", Icons.Filled.Settings)
 }
 
@@ -134,7 +135,7 @@ fun AppScaffold(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit, onAddH
             // Show a different screen depending on the selected tab
             when (selectedTab) {
                 Tab.Home -> HomeScreen(onAddHabit = onAddHabit)
-                Tab.Reports -> Text("Reports screen")
+                Tab.Progress -> ProgressScreen()
                 Tab.Settings -> SettingsScreen(
                     isDarkMode = isDarkMode,
                     onDarkModeChange = onDarkModeChange
