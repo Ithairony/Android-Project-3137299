@@ -29,7 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ProfileScreen(name: String, onBack: () -> Unit) {
+fun ProfileScreen(name: String, onBack: () -> Unit, onLogout: () -> Unit) {
     // "Igor Thairony" becomes "IT"
     val initials = name.split(" ")
         .mapNotNull { it.firstOrNull()?.uppercaseChar() }
@@ -96,7 +96,7 @@ fun ProfileScreen(name: String, onBack: () -> Unit) {
         Spacer(Modifier.weight(1f))
 
         OutlinedButton(
-            onClick = onBack, // Real sign-out comes with the login feature
+            onClick = onLogout,
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier
                 .fillMaxWidth()
