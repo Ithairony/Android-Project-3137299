@@ -46,6 +46,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.openProfile
@@ -111,14 +114,18 @@ fun HomeScreen(onAddHabit: () -> Unit, vm: HomeViewModel = viewModel()) {
         if (needed.isNotEmpty()) permissionLauncher.launch(needed.toTypedArray())
     }
 
+    // Sensors only run while the app is on screen. When the user leaves the app,
+    // the lifecycle drops below RESUMED and both sensors switch off.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isVisible = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     // Sensors stay in the UI; the ViewModel decides when a habit is complete.
     // Keyed on habits too, so a newly added habit is checked straight away.
-    val steps = rememberStepCount(enabled = hasStepPermission && hasStepHabit)
+    val steps = rememberStepCount(enabled = hasStepPermission && hasStepHabit  && isVisible)
     LaunchedEffect(steps, habits) {
         steps?.let { vm.onStepsChanged(it) }
     }
 
-    val location = rememberLocation(enabled = hasLocationPermission && hasLocationHabit)
+    val location = rememberLocation(enabled = hasLocationPermission && hasLocationHabit  && isVisible)
     LaunchedEffect(location, habits) {
         location?.let { vm.onLocationChanged(it) }
     }
