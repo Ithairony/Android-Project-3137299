@@ -22,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +32,8 @@ import androidx.core.content.edit
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.griffith.androidproject3137299.auth.AuthScreen
+import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.notifications.createHabitChannel
 import com.griffith.androidproject3137299.ui.addhabit.AddHabitScreen
 import com.griffith.androidproject3137299.ui.home.HomeScreen
@@ -65,9 +68,20 @@ class MainActivity : ComponentActivity() {
             AppTheme(darkTheme = isDarkMode) {
                 // Surface makes sure theme background is applied to all navigation pages
                 Surface(color = MaterialTheme.colorScheme.background) {
+                    // Decided once at launch: logged-in users go straight to Home
+                    val session = remember { SessionManager(this) }
+                    val startDestination = remember { if (session.isLoggedIn) "main" else "auth" }
                     val navController = rememberNavController()
-                    NavHost(navController = navController, startDestination = "main") {
-
+                    NavHost(navController = navController, startDestination = startDestination) {
+                        composable("auth") {
+                            AuthScreen(onLoggedIn = {
+                                // popUpTo removes the login screen, so Back from Home closes the app
+                                // instead of going back to log in
+                                navController.navigate("main") {
+                                    popUpTo("auth") { inclusive = true }
+                                }
+                            })
+                        }
                         // The main app with the bottom bar
                         composable("main") {
                             AppScaffold(

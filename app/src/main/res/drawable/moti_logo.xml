@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- MOTI logo: blue rounded square, white M check and the yellow dot -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Blue rounded square (24 corner radius) -->
+    <path
+        android:fillColor="#3D4F9F"
+        android:pathData="M24,0 H84 A24,24 0 0 1 108,24 V84 A24,24 0 0 1 84,108 H24 A24,24 0 0 1 0,84 V24 A24,24 0 0 1 24,0 Z" />
+
+    <!-- White M whose last stroke is a check mark -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31,73 L31,41 L50,61 L77,31" />
+
+    <!-- Yellow dot -->
+    <path
+        android:fillColor="#FFD27A"
+        android:pathData="M71,66 A6,6 0 1 1 83,66 A6,6 0 1 1 71,66 Z" />
+</vector>
