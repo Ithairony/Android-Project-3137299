@@ -35,6 +35,7 @@ import androidx.navigation.compose.rememberNavController
 import com.griffith.androidproject3137299.auth.AuthScreen
 import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.notifications.createHabitChannel
+import com.griffith.androidproject3137299.sensors.scheduleStepChecks
 import com.griffith.androidproject3137299.ui.addhabit.AddHabitScreen
 import com.griffith.androidproject3137299.ui.home.HomeScreen
 import com.griffith.androidproject3137299.ui.progress.ProgressScreen
@@ -47,7 +48,8 @@ class MainActivity : ComponentActivity() {
 
         // Notification channel for habit updates
         createHabitChannel(this)
-
+        // Background step check every 15 minutes, even when the app is closed
+        scheduleStepChecks(this)
         // Gets the preferences file
         val prefs = getSharedPreferences("Settings", MODE_PRIVATE)
 

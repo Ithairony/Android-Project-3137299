@@ -16,6 +16,11 @@ interface HabitDao {
     @Query("SELECT * FROM habits WHERE userId = :userId ORDER BY reminderTime")
     fun getAll(userId: Int): Flow<List<HabitEntity>>
 
+    // Same habits, but read once instead of as a live Flow.
+    // Used by the background StepCheckWorker, which only needs the current list.
+    @Query("SELECT * FROM habits WHERE userId = :userId")
+    suspend fun getAllNow(userId: Int): List<HabitEntity>
+
     // Marks a habit done (date) or not done (null) without loading the whole row
     @Query("UPDATE habits SET lastCompletedDate = :date WHERE id = :id")
     suspend fun setLastCompleted(id: Int, date: String?)
