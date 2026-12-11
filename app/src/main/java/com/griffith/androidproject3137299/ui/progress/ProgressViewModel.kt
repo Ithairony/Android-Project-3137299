@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
 import com.griffith.androidproject3137299.data.HabitLogEntity
@@ -23,9 +24,18 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
     private val prefs = application.getSharedPreferences("Settings", Context.MODE_PRIVATE)
     private val monday = LocalDate.now().with(DayOfWeek.MONDAY)
 
+    // Logged in user. Declared before state, because state uses them straight away.
+    private val userId = SessionManager(application).userId
+    private val streakKey = "streak $userId"
+    private val bestStreakKey = "best streak $userId"
+    private val lastPerfectDayKey = "last perfect day $userId"
+
     // combine: whenever either table changes, the state is rebuilt
     val state: StateFlow<ProgressUiState> =
-        combine(db.habitDao().getAll(), db.habitLogDao().getLogsSince(monday.toString())) { habits, logs ->
+        combine(
+            db.habitDao().getAll(userId),
+            db.habitLogDao().getLogsSince(monday.toString())
+        ) { habits, logs ->
             buildState(habits, logs)
         }.stateIn(
             viewModelScope,
@@ -57,8 +67,8 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
             }
 
         // Same streak rule as Home: broken if the last perfect day was before yesterday
-        val streak = prefs.getInt("streak", 0)
-        val lastPerfect = prefs.getString("last perfect day", null)
+        val streak = prefs.getInt(streakKey, 0)
+        val lastPerfect = prefs.getString(lastPerfectDayKey, null)
         val current = if (lastPerfect == today.toString() ||
             lastPerfect == today.minusDays(1).toString()) streak else 0
 
@@ -66,7 +76,7 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
             weekLabel = "Week of " + monday.format(DateTimeFormatter.ofPattern("d MMM")),
             todayIndex = todayIndex,
             currentStreak = current,
-            bestStreak = maxOf(prefs.getInt("best streak", 0), current),
+            bestStreak = maxOf(prefs.getInt(bestStreakKey, 0), current),
             habits = weeks
         )
     }

@@ -12,10 +12,9 @@ interface HabitDao {
     // These functions have no body because HabitDao (Data Access Object) is an interface.
     // The annotations tell Room what each one does, and Room generates the real code when the app builds
 
-    // All habits, ordered by reminder time. Flow means the screen
-    // updates automatically whenever the table changes.
-    @Query("SELECT * FROM habits ORDER BY reminderTime")
-    fun getAll(): Flow<List<HabitEntity>>
+    // Only the logged in user's habits, ordered by reminder time
+    @Query("SELECT * FROM habits WHERE userId = :userId ORDER BY reminderTime")
+    fun getAll(userId: Int): Flow<List<HabitEntity>>
 
     // Marks a habit done (date) or not done (null) without loading the whole row
     @Query("UPDATE habits SET lastCompletedDate = :date WHERE id = :id")

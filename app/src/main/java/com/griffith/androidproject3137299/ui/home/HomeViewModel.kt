@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
 import com.griffith.androidproject3137299.data.HabitLogEntity
@@ -54,6 +55,7 @@ fun HabitEntity.toHabit(today: String) = Habit(
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val dao = AppDatabase.get(application).habitDao()
+    private val userId = SessionManager(application).userId
     private val logDao = AppDatabase.get(application).habitLogDao()
     private val prefs = application.getSharedPreferences("Settings", Context.MODE_PRIVATE)
 
@@ -63,7 +65,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
 
     // Today's habits: already started and scheduled for today's weekday.
     // Updates automatically whenever the habits table changes.
-    val habits: StateFlow<List<Habit>> = dao.getAll()
+    val habits: StateFlow<List<Habit>> = dao.getAll(userId)
         .map { entities ->
             val today = LocalDate.now()
             val todayIndex = (today.dayOfWeek.value - 1).toString()   // Monday = 0

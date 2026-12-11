@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
 import com.griffith.androidproject3137299.data.HabitType
@@ -21,8 +22,9 @@ import java.time.format.DateTimeFormatter
 // and the form survives screen rotation.
 // AndroidViewModel gives us the Application, which Room needs to open the database.
 class AddHabitViewModel(application: Application) : AndroidViewModel(application) {
-
     private val dao = AppDatabase.get(application).habitDao()
+    // The logged in user, who will own the new habit
+    private val userId = SessionManager(application).userId
 
     // Form state
     var habitName by mutableStateOf("")
@@ -51,6 +53,7 @@ class AddHabitViewModel(application: Application) : AndroidViewModel(application
         isSaving = true // Set is saving to true so no habit is saved twice in a row
         val newHabit = HabitEntity(
             name = habitName.trim(),
+            userId = userId,
             description = habitDescription.trim(),
             type = habitType,
             days = selectedDays.sorted().joinToString(","),
