@@ -15,18 +15,24 @@ class SessionManager(context: Context) {
     val userName: String
         get() = prefs.getString(KEY_USER_NAME, "") ?: ""
 
-    fun logIn(userId: Int, name: String) = prefs.edit {
+    val userEmail: String
+        get() = prefs.getString(KEY_USER_EMAIL, "") ?: ""
+
+    fun logIn(userId: Int, name: String, email: String) = prefs.edit {
         putInt(KEY_USER_ID, userId)
         putString(KEY_USER_NAME, name)
+        putString(KEY_USER_EMAIL, email)
     }
 
     fun logOut() = prefs.edit {
         remove(KEY_USER_ID)
         remove(KEY_USER_NAME)
+        remove(KEY_USER_EMAIL)
     }
 
     private companion object {
         const val KEY_USER_ID = "logged in user id"
         const val KEY_USER_NAME = "logged in user name"
+        const val KEY_USER_EMAIL = "logged in user email"
     }
 }

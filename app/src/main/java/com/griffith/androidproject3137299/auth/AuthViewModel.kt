@@ -51,7 +51,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 val id = userDao.insert(
                     UserEntity(name = cleanName, email = cleanEmail, passwordHash = hash, salt = salt)
                 )
-                session.logIn(id.toInt(), cleanName)
+                session.logIn(id.toInt(), cleanName, cleanEmail)
                 onSuccess()
             }
             isLoading = false
@@ -72,7 +72,7 @@ class AuthViewModel(application: Application) : AndroidViewModel(application) {
                 PasswordHasher.verify(password, user.salt, user.passwordHash)
             }
             if (user != null && correct) {
-                session.logIn(user.id, user.name)
+                session.logIn(user.id, user.name, user.email)
                 onSuccess()
             } else {
                 // Same message for a wrong email or a wrong password,
