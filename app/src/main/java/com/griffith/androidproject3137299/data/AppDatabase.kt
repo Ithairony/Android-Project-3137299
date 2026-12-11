@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
     entities = [HabitEntity::class, HabitLogEntity::class, UserEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -58,6 +58,15 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Version 3 to 4: habits get an owner. Existing habits go to the first account created,
+        // so nobody loses the habits they made before login existed.
+        private val MIGRATION_HABITS_PER_USER = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE habits ADD COLUMN userId INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE habits SET userId = COALESCE((SELECT MIN(id) FROM users), 0)")
+            }
+        }
+
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
@@ -66,7 +75,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "moti.db"
                 )
-                    .addMigrations(MIGRATION_ADD_HABIT_LOGS, MIGRATION_ADD_USERS)
+                    .addMigrations(MIGRATION_ADD_HABIT_LOGS, MIGRATION_ADD_USERS, MIGRATION_HABITS_PER_USER)
                     .build()
                     .also { instance = it }
             }

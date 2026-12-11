@@ -9,8 +9,12 @@ class SessionManager(context: Context) {
 
     private val prefs = context.getSharedPreferences("Settings", Context.MODE_PRIVATE)
 
+    // -1 means nobody is logged in
+    val userId: Int
+        get() = prefs.getInt(KEY_USER_ID, -1)
+
     val isLoggedIn: Boolean
-        get() = prefs.getInt(KEY_USER_ID, -1) != -1
+        get() = userId != -1
 
     val userName: String
         get() = prefs.getString(KEY_USER_NAME, "") ?: ""
