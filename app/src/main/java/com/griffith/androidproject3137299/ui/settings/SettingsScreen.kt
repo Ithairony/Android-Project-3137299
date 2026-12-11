@@ -52,6 +52,7 @@ import com.griffith.androidproject3137299.openProfile
 import com.griffith.androidproject3137299.ui.components.SectionLabel
 import android.app.TimePickerDialog
 import androidx.core.content.edit
+import com.griffith.androidproject3137299.auth.SessionManager
 import java.time.LocalTime
 
 
@@ -62,6 +63,9 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
 
     // Same preferences file used for dark mode
     val prefs = remember { context.getSharedPreferences("Settings", Context.MODE_PRIVATE) }
+
+    // The logged in user, shown on the profile card
+    val session = remember { SessionManager(context) }
 
     // Habit reminders switch, saved so it survives closing the app
     var habitReminders by remember { mutableStateOf(prefs.getBoolean("habit reminders", true)) }
@@ -96,9 +100,9 @@ fun SettingsScreen(isDarkMode: Boolean, onDarkModeChange: (Boolean) -> Unit) {
         // Profile Section
         SectionLabel("Profile")
         ProfileCard(
-            name = "Igor Thairony",
-            email = "ithairony21@gmail.com",
-            onClick = { openProfile(context, "Igor Thairony") }
+            name = session.userName,
+            email = session.userEmail,
+            onClick = { openProfile(context, session.userName) }
         )
 
         // Reminders Section

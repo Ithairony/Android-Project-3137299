@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.openProfile
 import com.griffith.androidproject3137299.sensors.rememberLocation
 import com.griffith.androidproject3137299.sensors.rememberStepCount
@@ -63,6 +64,14 @@ fun HomeScreen(onAddHabit: () -> Unit, vm: HomeViewModel = viewModel()) {
     val habits by vm.habits.collectAsState()
     val remaining = habits.count { !it.isDone }
     val streakDays = vm.streakDays
+
+    // Logged in user's name, for the avatar and the profile page
+    val userName = remember { SessionManager(context).userName }
+    // "Igor Thairony" becomes "IT"
+    val initials = userName.split(" ")
+        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+        .take(2)
+        .joinToString("")
 
     // The habit the user long pressed, waiting for confirmation (null = no dialog)
     var habitToDelete by remember { mutableStateOf<Habit?>(null) }
@@ -154,11 +163,11 @@ fun HomeScreen(onAddHabit: () -> Unit, vm: HomeViewModel = viewModel()) {
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .clickable { openProfile(context, "Igor Thairony") }
+                            .clickable { openProfile(context, userName) }
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center) {
                         Text(
-                            text = "IT",
+                            text = initials,
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Bold
