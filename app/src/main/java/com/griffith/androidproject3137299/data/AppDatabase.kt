@@ -8,14 +8,15 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [HabitEntity::class, HabitLogEntity::class],
-    version = 2,
+    entities = [HabitEntity::class, HabitLogEntity::class, UserEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
 
     abstract fun habitDao(): HabitDao
     abstract fun habitLogDao(): HabitLogDao
+    abstract fun userDao(): UserDao
 
     companion object {
         // Only one database instance for the whole app
@@ -42,6 +43,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Version 2 to 3: adds the users table for login
+        private val MIGRATION_ADD_USERS = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `users` (" +
+                            "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`name` TEXT NOT NULL, " +
+                            "`email` TEXT NOT NULL, " +
+                            "`passwordHash` TEXT NOT NULL, " +
+                            "`salt` TEXT NOT NULL)"
+                )
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_users_email` ON `users` (`email`)")
+            }
+        }
+
 
         fun get(context: Context): AppDatabase =
             instance ?: synchronized(this) {
@@ -50,7 +66,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "moti.db"
                 )
-                    .addMigrations(MIGRATION_ADD_HABIT_LOGS)
+                    .addMigrations(MIGRATION_ADD_HABIT_LOGS, MIGRATION_ADD_USERS)
                     .build()
                     .also { instance = it }
             }
