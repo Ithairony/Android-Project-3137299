@@ -184,22 +184,25 @@ fun HomeScreen(onAddHabit: () -> Unit, vm: HomeViewModel = viewModel()) {
 
             }
 
-            item {
-                StreakCard(
-                    days = streakDays, onShare = {
-                        // Implicit intent: share the current streak
-                        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/plain"
-                            putExtra(
-                                Intent.EXTRA_TEXT, "I'm on a $streakDays day habit streak!"
+            // Streak card only appears once there's a streak to show
+            if (streakDays > 0) {
+                item {
+                    StreakCard(
+                        days = streakDays, onShare = {
+                            // Implicit intent: share the current streak
+                            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(
+                                    Intent.EXTRA_TEXT, "I'm on a $streakDays day habit streak!"
+                                )
+                            }
+                            context.startActivity(
+                                Intent.createChooser(
+                                    shareIntent, "Share your streak"
+                                )
                             )
-                        }
-                        context.startActivity(
-                            Intent.createChooser(
-                                shareIntent, "Share your streak"
-                            )
-                        )
-                    })
+                        })
+                }
             }
 
             if (habits.isEmpty()) {

@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 fun StreakCard(
     days: Int,
     title: String = "Current Streak",
-    description: String = "Well Done Cabron!",
+    description: String = "Keep the momentum going.",
     onShare: (() -> Unit)? = null
 ) {
     OutlinedCard(
