@@ -32,8 +32,7 @@ fun StatCard(
     OutlinedCard(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.outlinedCardColors(
-            containerColor = if (highlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-            else Color.Transparent
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
         modifier = modifier
     ) {
