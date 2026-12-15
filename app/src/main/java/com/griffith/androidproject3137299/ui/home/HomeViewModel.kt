@@ -59,6 +59,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val logDao = AppDatabase.get(application).habitLogDao()
     private val prefs = application.getSharedPreferences("Settings", Context.MODE_PRIVATE)
 
+    // Streak values are saved separately for each account (same keys as ProgressViewModel)
+    private val streakKey = "streak $userId"
+    private val bestStreakKey = "best streak $userId"
+    private val lastPerfectDayKey = "last perfect day $userId"
+
     // Functions instead of values, so they always return the real current date
     private fun todayText() = LocalDate.now().toString()
     private fun yesterdayText() = LocalDate.now().minusDays(1).toString()
@@ -78,8 +83,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     // Streak: consecutive days where every habit due that day was completed
-    private var streak by mutableStateOf(prefs.getInt("streak", 0))
-    private var lastPerfectDay by mutableStateOf(prefs.getString("last perfect day", null))
+    private var streak by mutableStateOf(prefs.getInt(streakKey, 0))
+    private var lastPerfectDay by mutableStateOf(prefs.getString(lastPerfectDayKey, null))
 
     // If the last perfect day was before yesterday, the streak is broken
     val streakDays: Int
@@ -102,11 +107,11 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         streak = if (lastPerfectDay == yesterdayText()) streak + 1 else 1
         lastPerfectDay = today
         // Best streak only ever goes up
-        val best = maxOf(prefs.getInt("best streak", 0), streak)
+        val best = maxOf(prefs.getInt(bestStreakKey, 0), streak)
         prefs.edit {
-            putInt("streak", streak)
-            putString("last perfect day", today)
-            putInt("best streak", best)
+            putInt(streakKey, streak)
+            putString(lastPerfectDayKey, today)
+            putInt(bestStreakKey, best)
         }
     }
 
