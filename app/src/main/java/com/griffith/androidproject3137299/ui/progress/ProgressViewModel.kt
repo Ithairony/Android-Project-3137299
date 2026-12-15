@@ -2,14 +2,17 @@ package com.griffith.androidproject3137299.ui.progress
 
 import android.app.Application
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.griffith.androidproject3137299.auth.SessionManager
 import com.griffith.androidproject3137299.data.AppDatabase
 import com.griffith.androidproject3137299.data.HabitEntity
 import com.griffith.androidproject3137299.data.HabitLogEntity
+import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import java.time.DayOfWeek
@@ -30,12 +33,24 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
     private val bestStreakKey = "best streak $userId"
     private val lastPerfectDayKey = "last perfect day $userId"
 
-    // combine: whenever either table changes, the state is rebuilt
+    // Emits whenever this user's streak values change in SharedPreferences,
+    // so the streak cards update as soon as Home records a perfect day
+    private val streakChanges = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == streakKey || key == bestStreakKey || key == lastPerfectDayKey) trySend(Unit)
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        trySend(Unit)   // first value, so combine can start straight away
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    // combine: whenever the habits, the logs or the streak change, the state is rebuilt
     val state: StateFlow<ProgressUiState> =
         combine(
             db.habitDao().getAll(userId),
-            db.habitLogDao().getLogsSince(monday.toString())
-        ) { habits, logs ->
+            db.habitLogDao().getLogsSince(monday.toString()),
+            streakChanges
+        ) { habits, logs, _ ->
             buildState(habits, logs)
         }.stateIn(
             viewModelScope,
