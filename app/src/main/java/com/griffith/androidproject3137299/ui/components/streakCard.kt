@@ -59,7 +59,7 @@ fun StreakCard(
                 Icon(
                     imageVector = Icons.Filled.LocalFireDepartment,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.tertiary
+                    tint = MaterialTheme.colorScheme.onPrimary
                 )
             }
             Spacer(Modifier.width(16.dp))
