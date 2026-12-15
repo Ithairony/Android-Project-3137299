@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -58,6 +59,11 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
             buildState(emptyList(), emptyList())
         )
 
+    // Deletes a habit; its logs go too (CASCADE), and Home updates automatically
+    fun delete(habitId: Int) {
+        viewModelScope.launch { db.habitDao().deleteById(habitId) }
+    }
+
     private fun buildState(habits: List<HabitEntity>, logs: List<HabitLogEntity>): ProgressUiState {
         val today = LocalDate.now()
         val todayIndex = today.dayOfWeek.value - 1          // Monday = 0
@@ -78,7 +84,7 @@ class ProgressViewModel(application: Application) : AndroidViewModel(application
                         else -> DayStatus.Upcoming
                     }
                 }
-                HabitWeek(habit.name, habit.reminderTime ?: "", days)
+                HabitWeek(habit.id, habit.name, habit.reminderTime ?: "", days)
             }
 
         // Same streak rule as Home: broken if the last perfect day was before yesterday

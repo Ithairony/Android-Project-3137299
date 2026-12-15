@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -25,19 +26,27 @@ import com.griffith.androidproject3137299.ui.progress.components.StatCard
 import com.griffith.androidproject3137299.ui.progress.components.WeeklyCompletionCard
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.material3.AlertDialog
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextAlign
 
 private fun daysText(n: Int) = if (n == 1) "1 day" else "$n days"
 
 @Composable
 fun ProgressScreen(vm: ProgressViewModel = viewModel()) {
     val state by vm.state.collectAsState()
-    ProgressContent(state)
+    ProgressContent(state, onDelete = { vm.delete(it) })
 }
 
 // Weekly overview: completion chart, streaks and each habit's week.
 // ProgressScreen gets the real data from ProgressViewModel; ProgressContent only draws it.
 @Composable
-fun ProgressContent(state: ProgressUiState) {
+fun ProgressContent(state: ProgressUiState, onDelete: (Int) -> Unit) {
+    // The habit the user long pressed, waiting for confirmation (null = no dialog)
+    var habitToDelete by remember { mutableStateOf<HabitWeek?>(null) }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
@@ -102,14 +111,37 @@ fun ProgressContent(state: ProgressUiState) {
                 )
             }
         } else {
-            items(state.habits) { habit -> HabitWeekRow(habit) }
+            items(state.habits, key = { it.id }) { habit ->
+                HabitWeekRow(habit, onLongPress = { habitToDelete = habit })
+            }
             item {
                 Text(
-                    text = "Outlined = today · Grey = upcoming · Red = missed",
+                    text = "Hold to delete a habit",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
                 )
             }
         }
+    }
+    // Same confirmation as on Home, so deleting is never an accident
+    habitToDelete?.let { habit ->
+        AlertDialog(
+            onDismissRequest = { habitToDelete = null },
+            title = { Text("Delete habit?") },
+            text = { Text("\"${habit.name}\" and its history will be removed permanently.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDelete(habit.id)
+                    habitToDelete = null
+                }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { habitToDelete = null }) { Text("Cancel") }
+            }
+        )
     }
 }

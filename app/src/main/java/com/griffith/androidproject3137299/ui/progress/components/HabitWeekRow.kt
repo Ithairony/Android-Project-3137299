@@ -2,6 +2,7 @@ package com.griffith.androidproject3137299.ui.progress.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,15 +33,21 @@ import com.griffith.androidproject3137299.ui.progress.DayStatus
 import com.griffith.androidproject3137299.ui.progress.HabitWeek
 import com.griffith.androidproject3137299.ui.progress.weekLetters
 
-// One habit with a circle for each day of the week
+// One habit with a circle for each day of the week. Holding the card asks to delete it.
 @Composable
-fun HabitWeekRow(habit: HabitWeek) {
+fun HabitWeekRow(habit: HabitWeek, onLongPress: () -> Unit) {
     OutlinedCard(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.outlinedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
         ),
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))   // keeps the ripple inside the rounded corners
+            .combinedClickable(
+                onClick = {},
+                onLongClick = onLongPress
+            )
     ) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -8,6 +8,7 @@ enum class DayStatus { Done, Missed, Today, Upcoming, Off }   // Off = not sched
 
 // One habit and its 7 days this week
 data class HabitWeek(
+    val id: Int,
     val name: String,
     val time: String,
     val days: List<DayStatus>
@@ -42,16 +43,19 @@ val sampleProgress = ProgressUiState(
     bestStreak = 12,
     habits = listOf(
         HabitWeek(
+            1,
             "Read for 15 minutes", "08:00",
             listOf(DayStatus.Done, DayStatus.Done, DayStatus.Done, DayStatus.Done,
                 DayStatus.Upcoming, DayStatus.Upcoming, DayStatus.Upcoming)
         ),
         HabitWeek(
+            2,
             "Walk 8000 steps", "",
             listOf(DayStatus.Done, DayStatus.Done, DayStatus.Missed, DayStatus.Today,
                 DayStatus.Upcoming, DayStatus.Upcoming, DayStatus.Upcoming)
         ),
         HabitWeek(
+            3,
             "Go to the gym", "18:30",
             listOf(DayStatus.Done, DayStatus.Off, DayStatus.Done, DayStatus.Today,
                 DayStatus.Off, DayStatus.Upcoming, DayStatus.Off)
